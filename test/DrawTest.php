@@ -1938,4 +1938,112 @@ class DrawTest extends TestUtil
         $this->assertStringEndsWith('f' . "\n", $draw->getPieSector(3, 5, 7, 0, 90, 'F'));
         $this->assertStringEndsWith('W n' . "\n", $draw->getPieSector(3, 5, 7, 0, 90, 'CNZ'));
     }
+
+    /**
+     * @throws \Com\Tecnick\Pdf\Graph\Exception
+     */
+    public function testGetRoundedRectCornersMatchesUniformRoundedRect(): void
+    {
+        $draw = $this->getTestObject();
+        $radii = ['TL' => [13.0, 17.0], 'TR' => [13.0, 17.0], 'BR' => [13.0, 17.0], 'BL' => [13.0, 17.0]];
+        $this->assertSame(
+            $draw->getRoundedRect(3, 5, 137, 241, 13, 17),
+            $draw->getRoundedRectCorners(3, 5, 137, 241, $radii),
+        );
+        $this->assertSame(
+            $draw->getRoundedRect(3, 5, 137, 241, 13, 17, '1111', 'f', $this->getTestStyle()),
+            $draw->getRoundedRectCorners(3, 5, 137, 241, $radii, 'f', $this->getTestStyle()),
+        );
+    }
+
+    /**
+     * @throws \Com\Tecnick\Pdf\Graph\Exception
+     */
+    public function testGetRoundedRectCornersSquareCorners(): void
+    {
+        $draw = $this->getTestObject();
+        $basic = $draw->getBasicRect(3, 5, 20, 10, 'S');
+        $this->assertSame($basic, $draw->getRoundedRectCorners(3, 5, 20, 10, []));
+        // a zero or negative radius on one axis makes the corner square
+        $this->assertSame($basic, $draw->getRoundedRectCorners(3, 5, 20, 10, [
+            'TL' => [4.0, 0.0],
+            'BR' => [-2.0, 3.0],
+        ]));
+        // incomplete radius pairs and unknown keys are treated as square corners
+        $radii = ['TL' => [5.0], 'tr' => [5.0, 5.0]];
+        /** @var array{TL?: array{0: float, 1: float}} $radii */
+        $this->assertSame($basic, $draw->getRoundedRectCorners(3, 5, 20, 10, $radii));
+    }
+
+    /**
+     * @throws \Com\Tecnick\Pdf\Graph\Exception
+     */
+    public function testGetRoundedRectCornersPerCorner(): void
+    {
+        $draw = $this->getTestObject();
+        $res = $draw->getRoundedRectCorners(3, 5, 137, 241, ['TL' => [10.0, 10.0], 'BR' => [20.0, 5.0]], 'F');
+        $this->assertStringStartsWith('9.750000 71.250000 m' . "\n", $res);
+        $this->assertSame(2, \substr_count($res, ' c' . "\n"));
+        // the square top-right corner is reached by one line to the corner point
+        $this->assertSame(1, \substr_count($res, '105.000000 71.250000 l' . "\n"));
+        // the square bottom-left corner
+        $this->assertSame(1, \substr_count($res, '2.250000 -109.500000 l' . "\n"));
+        // bottom-right curve ends at the start of the bottom side
+        $this->assertStringContainsString(' 90.000000 -109.500000 c' . "\n", $res);
+        $this->assertStringEndsWith('f' . "\n", $res);
+    }
+
+    /**
+     * @throws \Com\Tecnick\Pdf\Graph\Exception
+     */
+    public function testGetRoundedRectCornersScalesOverlappingRadii(): void
+    {
+        $draw = $this->getTestObject();
+        // top side: 20 + 20 > 20 and left side: 20 > 10, so all radii are halved
+        $this->assertSame($draw->getRoundedRectCorners(0, 0, 20, 10, [
+            'TL' => [10.0, 10.0],
+            'TR' => [10.0, 10.0],
+        ]), $draw->getRoundedRectCorners(0, 0, 20, 10, ['TL' => [20.0, 20.0], 'TR' => [20.0, 20.0]]));
+        $this->assertSame($draw->getRoundedRectCorners(0, 0, 10, 10, [
+            'TL' => [3.0, 3.0],
+            'BR' => [3.0, 3.0],
+        ]), $draw->getRoundedRectCorners(10, 10, -10, -10, ['TL' => [3.0, 3.0], 'BR' => [3.0, 3.0]]));
+        $this->assertStringEndsWith('s' . "\n", $draw->getRoundedRectCorners(0, 0, 10, 10, ['TL' => [3.0, 3.0]], 'S'));
+    }
+
+    /**
+     * @throws \Com\Tecnick\Pdf\Graph\Exception
+     */
+    public function testGetRoundedRectSideSquareCorners(): void
+    {
+        $draw = $this->getTestObject();
+        $style = $this->getTestStyle();
+        $this->assertSame($draw->getLine(3, 5, 23, 5, $style), $draw->getRoundedRectSide(3, 5, 20, 10, [], 0, $style));
+        $this->assertSame($draw->getLine(23, 5, 23, 15), $draw->getRoundedRectSide(3, 5, 20, 10, [], 1));
+        $this->assertSame($draw->getLine(23, 15, 3, 15), $draw->getRoundedRectSide(3, 5, 20, 10, [], 2));
+        $this->assertSame($draw->getLine(3, 15, 3, 5), $draw->getRoundedRectSide(3, 5, 20, 10, [], 3));
+        $this->assertSame('', $draw->getRoundedRectSide(3, 5, 20, 10, [], 4));
+    }
+
+    /**
+     * @throws \Com\Tecnick\Pdf\Graph\Exception
+     */
+    public function testGetRoundedRectSideRoundedCorners(): void
+    {
+        $draw = $this->getTestObject();
+        $radii = ['TL' => [8.0, 8.0], 'TR' => [8.0, 8.0], 'BR' => [8.0, 8.0], 'BL' => [8.0, 8.0]];
+        $res = $draw->getRoundedRectSide(3, 5, 40, 30, $radii, 0);
+        // the side starts at the middle of the top-left curve, on the circle of radius 8
+        $offset = 8 * (1 - \sqrt(0.5));
+        $start = \sprintf('%F %F m', (3 + $offset) * 0.75, (100 - (5 + $offset)) * 0.75);
+        $this->assertStringStartsWith($start . "\n", $res);
+        $this->assertSame(2, \substr_count($res, ' c' . "\n"));
+        $end = \sprintf('%F %F c', (43 - $offset) * 0.75, (100 - (5 + $offset)) * 0.75);
+        $this->assertStringEndsWith($end . "\n" . 'S' . "\n", $res);
+
+        // a square start corner begins the side at the corner point
+        $res = $draw->getRoundedRectSide(3, 5, 40, 30, ['BR' => [8.0, 8.0]], 1);
+        $this->assertStringStartsWith('32.250000 71.250000 m' . "\n", $res);
+        $this->assertSame(1, \substr_count($res, ' c' . "\n"));
+    }
 }
