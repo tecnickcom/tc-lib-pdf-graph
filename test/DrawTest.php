@@ -3,7 +3,6 @@
 /**
  * DrawTest.php
  *
- * @since     2011-05-23
  * @category  Library
  * @package   PdfGraph
  * @author    Nicola Asuni <info@tecnick.com>
@@ -19,7 +18,6 @@ namespace Test;
 /**
  * Draw Test
  *
- * @since     2011-05-23
  * @category  Library
  * @package   PdfGraph
  * @author    Nicola Asuni <info@tecnick.com>

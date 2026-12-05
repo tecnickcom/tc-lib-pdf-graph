@@ -3,7 +3,6 @@
 /**
  * BlendModeTest.php
  *
- * @since     2026-07-17
  * @category  Library
  * @package   PdfGraph
  * @author    Nicola Asuni <info@tecnick.com>
@@ -21,7 +20,6 @@ use Com\Tecnick\Pdf\Graph\BlendMode;
 /**
  * BlendMode enum test
  *
- * @since     2026-07-17
  * @category  Library
  * @package   PdfGraph
  * @author    Nicola Asuni <info@tecnick.com>
