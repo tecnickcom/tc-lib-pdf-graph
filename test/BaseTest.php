@@ -503,6 +503,42 @@ class BaseTest extends TestUtil
     }
 
     /**
+     * The soft mask of a transparent gradient covers a square centred on the
+     * origin, so a shape at negative coordinates of the gradient space is not
+     * masked out.
+     *
+     * @throws \Com\Tecnick\Pdf\Graph\Exception
+     * @throws \Com\Tecnick\Pdf\Encrypt\Exception
+     */
+    public function testGradientSoftMaskCoversBothSidesOfTheOrigin(): void
+    {
+        $draw = $this->getTestObject();
+        $draw->getGradient(
+            2,
+            [-10, 0, 10, 0],
+            [
+                ['color' => 'red', 'offset' => 0.0, 'opacity' => 0.2],
+                ['color' => 'blue', 'offset' => 1.0, 'opacity' => 0.8],
+            ],
+            '',
+            false,
+        );
+        $out = $draw->getOutGradientShaders($draw->getObjectNumber());
+
+        $match = [];
+        \preg_match('/\/Subtype \/Form .*?stream\n(.*?)\nendstream/s', $out, $match);
+        $stream = \gzuncompress($match[1] ?? '');
+        $this->assertSame(
+            'q /a0 gs /Pattern cs /p2 scn -1000000.000000 -1000000.000000 2000000.000000 2000000.000000 re f Q',
+            $stream,
+        );
+        $this->assertStringContainsString(
+            '/BBox [-1000000.000000 -1000000.000000 1000000.000000 1000000.000000]',
+            $out,
+        );
+    }
+
+    /**
      * A non-positive unit ratio divides the default style values, so it must be
      * rejected with a library exception rather than a DivisionByZeroError.
      *
