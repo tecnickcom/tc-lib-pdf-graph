@@ -436,7 +436,7 @@ class Draw extends \Com\Tecnick\Pdf\Graph\Gradient
             $points[] = $posy + ($radius * \cos($angrad));
         }
 
-        return $out . $this->getPolygon($points, $mode, $styles);
+        return $out . $this->getPolygon($points, $this->getModeWithClose($mode), $styles);
     }
 
     /**
@@ -496,7 +496,7 @@ class Draw extends \Com\Tecnick\Pdf\Graph\Gradient
             return $out;
         }
 
-        return $out . $this->getPolygon($points, $mode, $styles);
+        return $out . $this->getPolygon($points, $this->getModeWithClose($mode), $styles);
     }
 
     /**
@@ -532,7 +532,7 @@ class Draw extends \Com\Tecnick\Pdf\Graph\Gradient
             $posx,
             $posy,
         ];
-        return $this->getPolygon($points, $mode, $styles);
+        return $this->getPolygon($points, $this->getModeWithClose($mode), $styles);
     }
 
     /**

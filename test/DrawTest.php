@@ -598,7 +598,9 @@ class DrawTest extends TestUtil
             . "\n"
             . '-2.341753 68.704749 l'
             . "\n"
-            . 'S'
+            . '3.251747 66.096457 l'
+            . "\n"
+            . 's'
             . "\n",
             $res,
         );
@@ -747,7 +749,9 @@ class DrawTest extends TestUtil
             . "\n"
             . '-2.525568 69.069071 l'
             . "\n"
-            . 'S'
+            . '2.250000 66.000000 l'
+            . "\n"
+            . 's'
             . "\n",
             $res,
         );
@@ -2043,5 +2047,30 @@ class DrawTest extends TestUtil
         $res = $draw->getRoundedRectSide(3, 5, 40, 30, ['BR' => [8.0, 8.0]], 1);
         $this->assertStringStartsWith('32.250000 71.250000 m' . "\n", $res);
         $this->assertSame(1, \substr_count($res, ' c' . "\n"));
+    }
+
+    /**
+     * Rectangles, regular polygons and star polygons are closed shapes, so an
+     * open stroking mode still draws every side.
+     *
+     * @throws \Com\Tecnick\Pdf\Graph\Exception
+     */
+    public function testClosedPolygonShapesDrawEverySideInOpenModes(): void
+    {
+        $draw = $this->getTestObject();
+
+        $square = $draw->getRegularPolygon(20, 20, 10, 4, 0, 'D');
+        $this->assertSame(4, \substr_count($square, ' l' . "\n"));
+        $this->assertStringEndsWith('s' . "\n", $square);
+        $start = \strstr($square, ' m' . "\n", true);
+        $this->assertIsString($start);
+        $this->assertStringEndsWith($start . ' l' . "\n" . 's' . "\n", $square);
+
+        $star = $draw->getStarPolygon(20, 20, 10, 5, 2, 0, 'DF');
+        $this->assertStringEndsWith('s' . "\n", $star);
+        $this->assertSame(10, \substr_count($star, ' l' . "\n"));
+
+        $rect = $draw->getRect(4, 8, 20, 10, 'D');
+        $this->assertStringEndsWith('3.000000 69.000000 l' . "\n" . 's' . "\n", $rect);
     }
 }
