@@ -299,6 +299,7 @@ class Draw extends \Com\Tecnick\Pdf\Graph\Gradient
 
     /**
      * Draws a polygon with a different style for each segment.
+     * A closing mode adds the closing segment, an open mode leaves the outline open.
      *
      * @param array<float>                    $points Points - array with values (x0, y0, x1, y1,..., x(n-1), y(n-1))
      * @param string|PathPaintOp              $mode   Mode of rendering. @see getPathPaintOp()
@@ -369,8 +370,7 @@ class Draw extends \Com\Tecnick\Pdf\Graph\Gradient
         }
 
         if (!$hasSegmentStyles) {
-            $closed = $points[0] === ($points[$nco - 2] ?? null) && $points[1] === ($points[$nco - 1] ?? null);
-            return $out . $this->getBasicPolygon($points, $closed ? 's' : 'S');
+            return $out . $this->getBasicPolygon($points, $this->isClosingMode($mode) ? 's' : 'S');
         }
 
         $nco -= 3;

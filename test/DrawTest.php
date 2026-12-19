@@ -2050,6 +2050,29 @@ class DrawTest extends TestUtil
     }
 
     /**
+     * An open mode keeps the outline open when the last point repeats the
+     * first one; a closing mode closes it without adding a segment.
+     *
+     * @throws \Com\Tecnick\Pdf\Graph\Exception
+     */
+    public function testGetPolygonOpenModeKeepsARepeatedEndpointOpen(): void
+    {
+        $draw = $this->getTestObject();
+        $loop = [4, 8, 30, 8, 16, 30, 4, 8];
+
+        $open = $draw->getPolygon($loop, 'S');
+        $this->assertStringEndsWith('3.000000 69.000000 l' . "\n" . 'S' . "\n", $open);
+        $this->assertSame(3, \substr_count($open, ' l' . "\n"));
+
+        $closed = $draw->getPolygon($loop, 's');
+        $this->assertStringEndsWith('3.000000 69.000000 l' . "\n" . 's' . "\n", $closed);
+        $this->assertSame(3, \substr_count($closed, ' l' . "\n"));
+
+        $filled = $draw->getPolygon($loop, 'B');
+        $this->assertStringEndsWith('S' . "\n", $filled);
+    }
+
+    /**
      * Rectangles, regular polygons and star polygons are closed shapes, so an
      * open stroking mode still draws every side.
      *
