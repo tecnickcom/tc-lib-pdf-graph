@@ -256,8 +256,7 @@ class Draw extends \Com\Tecnick\Pdf\Graph\Gradient
     /**
      * Draws a basic polygon.
      *
-     * @param array<float>       $points Points - array containing 4 points for each segment:
-     *                                   (x0, y0, x1, y1, x2, y2, ...)
+     * @param array<float>       $points Point coordinates (x0, y0, x1, y1, ...), at least two points.
      * @param string|PathPaintOp $mode   Mode of rendering. @see getPathPaintOp()
      * @param StyleDataOpt       $style  Style.
      *
@@ -301,7 +300,8 @@ class Draw extends \Com\Tecnick\Pdf\Graph\Gradient
      * Draws a polygon with a different style for each segment.
      * A closing mode adds the closing segment, an open mode leaves the outline open.
      *
-     * @param array<float>                    $points Points - array with values (x0, y0, x1, y1,..., x(n-1), y(n-1))
+     * @param array<float>                    $points Point coordinates (x0, y0, x1, y1, ...), at least two
+     *        points. A trailing unpaired value is ignored.
      * @param string|PathPaintOp              $mode   Mode of rendering. @see getPathPaintOp()
      * @param array<int|string, StyleDataOpt> $styles Array of styles -
      *        one style entry for each polygon segment and/or one global "all" entry.
@@ -319,8 +319,8 @@ class Draw extends \Com\Tecnick\Pdf\Graph\Gradient
 
         $nco = \count($points); // number of coordinates
         $nco -= $nco % 2; // ignore a trailing unpaired coordinate
-        if ($nco < 6 || !isset($points[0], $points[1])) {
-            return ''; // we need at least 3 points
+        if ($nco < 4 || !isset($points[0], $points[1])) {
+            return ''; // we need at least 2 points
         }
 
         $nseg = (int) ($nco / 2); // number of segments (including the closing one)

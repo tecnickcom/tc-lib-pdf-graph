@@ -486,7 +486,7 @@ class DrawTest extends TestUtil
         $draw = $this->getTestObject();
         $points = [3, 5, 7, 11, 13, 17, 19, 23];
 
-        $res = $draw->getPolygon([3, 5, 7, 11]);
+        $res = $draw->getPolygon([3, 5]);
         $this->assertEquals('', $res);
 
         $res = $draw->getPolygon($points);
@@ -2047,6 +2047,47 @@ class DrawTest extends TestUtil
         $res = $draw->getRoundedRectSide(3, 5, 40, 30, ['BR' => [8.0, 8.0]], 1);
         $this->assertStringStartsWith('32.250000 71.250000 m' . "\n", $res);
         $this->assertSame(1, \substr_count($res, ' c' . "\n"));
+    }
+
+    /**
+     * A two-point list is one segment: open modes leave it open, closing modes
+     * retrace it back to the start, clipping modes give the closed zero-area path.
+     *
+     * @throws \Com\Tecnick\Pdf\Graph\Exception
+     */
+    public function testGetPolygonDrawsTwoPoints(): void
+    {
+        $draw = $this->getTestObject();
+        $segment = '3.000000 69.000000 m' . "\n" . '9.000000 60.000000 l' . "\n";
+        $back = '3.000000 69.000000 l' . "\n";
+
+        $this->assertSame($segment . 'S' . "\n", $draw->getPolygon([4, 8, 12, 20], 'S'));
+        $this->assertSame($segment . $back . 's' . "\n", $draw->getPolygon([4, 8, 12, 20], 's'));
+        $this->assertSame($segment . $back . 'W n' . "\n", $draw->getPolygon([4, 8, 12, 20], 'CNZ'));
+        $this->assertSame($segment . 'f' . "\n", $draw->getPolygon([4, 8, 12, 20], 'F'));
+        // a trailing unpaired value does not make a third point
+        $this->assertSame($segment . 'S' . "\n", $draw->getPolygon([4, 8, 12, 20, 7], 'S'));
+        // a single point is not drawn
+        $this->assertSame('', $draw->getPolygon([4, 8, 12], 'S'));
+    }
+
+    /**
+     * Per-segment styles apply to a two-point list, and to its closing segment.
+     *
+     * @throws \Com\Tecnick\Pdf\Graph\Exception
+     */
+    public function testGetPolygonTwoPointsWithSegmentStyles(): void
+    {
+        $draw = $this->getTestObject();
+        $styles = [0 => ['lineWidth' => 2.0]];
+
+        $open = $draw->getPolygon([4, 8, 12, 20], 'S', $styles);
+        $this->assertSame(1, \substr_count($open, ' l' . "\n"));
+        $this->assertStringContainsString('1.500000 w', $open);
+
+        $closed = $draw->getPolygon([4, 8, 12, 20], 's', $styles);
+        $this->assertSame(2, \substr_count($closed, ' l' . "\n"));
+        $this->assertSame(2, \substr_count($closed, '1.500000 w'));
     }
 
     /**
