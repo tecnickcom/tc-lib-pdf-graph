@@ -114,6 +114,7 @@ class BaseTest extends TestUtil
                 $this->gradients = $grads;
             }
 
+            #[\Override]
             protected function getOutGradientCols(array $grad, string $type): string
             {
                 if ($type === 'opacity') {
